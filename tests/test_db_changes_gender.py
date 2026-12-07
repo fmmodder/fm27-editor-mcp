@@ -7,6 +7,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -34,6 +35,33 @@ def _club(gender: int, dbid: int) -> dict:
             "chairperson_title": "chairperson",
         },
     }
+
+
+class TestGenderScopedFallback(unittest.TestCase):
+    def test_womens_update_never_falls_back_to_mens_uid(self):
+        schema = {"tables": {"club": {
+            "reputation": {"field": "Crep", "type": "integer"},
+            "gender": {"field": "PLgn", "type": "integer"},
+        }}}
+        rows = [{"dbid": 11, "uid": (17 << 32) | 11, "name": "Atlas", "gender": 0}]
+
+        def lookup(entity_type, name, *, gender=None, nation_dbid=None, **kwargs):
+            self.assertEqual((entity_type, name), ("club", "Atlas"))
+            return [row for row in rows if gender is None or row["gender"] == gender]
+
+        update = {"table": "club", "mode": "update", "match": "Atlas", "gender": 1,
+                  "nation": 42, "attrs": {"reputation": 1000}}
+        with patch.object(dcc.db_index, "lookup", side_effect=lookup), patch.object(
+            dcc.db_index, "get_by_dbid", return_value={"dbid": 42, "uid": 42}
+        ):
+            with self.assertRaisesRegex(ValueError, "could not uniquely resolve club='Atlas'"):
+                dcc.DbChangesCompiler(schema=schema).compile_xml([update])
+
+            female_uid = (18 << 32) | 12
+            rows.append({"dbid": 12, "uid": female_uid, "name": "Atlas", "gender": 1})
+            xml, _ = dcc.DbChangesCompiler(schema=schema).compile_xml([update])
+            uids = ET.fromstring(xml).findall("record/large[@id='db_unique_id']")
+            self.assertEqual([int(item.get("value")) for item in uids], [female_uid, female_uid])
 
 
 @unittest.skipUnless(HAS_FM27, "FM27 base DB / editor.fmf not installed")

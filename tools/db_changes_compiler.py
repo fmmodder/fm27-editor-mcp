@@ -334,7 +334,7 @@ class DbChangesCompiler:
         version: int = VERSION,
     ):
         self.schema = schema or db_schema.build()
-        self.index_path = index_path or db_index.INDEX_PATH
+        self.index_path = index_path
         self.rng = rng or random.Random()
         self.version = version
         # Batch registry: (index_entity_type, gender, lower_name) -> (dbid, uid).
@@ -413,8 +413,11 @@ class DbChangesCompiler:
         ]
         pick = exact[0] if exact else (hits[0] if len(hits) == 1 else None)
         if not pick and nation_dbid is not None:
-            # Retry without nation filter in case of global entity (e.g. continent/nation)
-            hits2 = db_index.lookup(index_type, name, limit=5, index_path=self.index_path)
+            # Relax the nation filter, never the gender of a club or competition.
+            hits2 = db_index.lookup(
+                index_type, name, gender=g if index_type in ("club", "comp") else None,
+                limit=5, index_path=self.index_path,
+            )
             exact2 = [
                 h
                 for h in hits2

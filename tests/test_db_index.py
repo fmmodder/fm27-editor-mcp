@@ -1,9 +1,12 @@
 """Tests for tools/db_index.py (base DB extraction, division indexing, & free-ID resolution)."""
 from __future__ import annotations
 
+import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -16,6 +19,39 @@ HAS_BASE_DB = (paths.base_db_dir() / "lang_db.dat").is_file()
 
 
 class TestDbIndex(unittest.TestCase):
+    def test_default_index_is_bound_to_selected_database(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, marker in (("a", b"11"), ("b", b"22")):
+                base = root / name
+                base.mkdir()
+                (base / "lang_db.dat").write_bytes(marker)
+                (base / "client_db.dat").write_bytes(b"fixture")
+
+            parsers = {name: Mock(return_value=[]) for name in (
+                "_parse_nations", "_parse_cities", "_parse_stadiums", "_parse_comps", "_parse_local_regions",
+            )}
+            parsers.update(
+                _read_toc=Mock(return_value={}),
+                _read_member=Mock(side_effect=lambda raw, *_: raw),
+                _parse_clubs=Mock(side_effect=lambda raw, _: [{"dbid": 7, "rdui": int(raw), "name": "Atlas"}]),
+            )
+            with patch.multiple(db_index, **parsers), patch.dict(os.environ, {
+                "FM27_CACHE_DIR": str(root / "cache"), "FM27_BASE_DB_DIR": str(root / "a"),
+            }):
+                index = db_index.build()
+                self.assertEqual(db_index.get_by_dbid("club", 7)["uid"], (11 << 32) | 7)
+                self.assertEqual(db_index.build(), index)
+                self.assertEqual(parsers["_parse_clubs"].call_count, 1)
+
+                os.environ["FM27_BASE_DB_DIR"] = str(root / "b")
+                with self.assertRaisesRegex(ValueError, "rerun fm27-editor-mcp init"):
+                    db_index.get_by_dbid("club", 7)
+                with self.assertRaisesRegex(ValueError, "rerun fm27-editor-mcp init"):
+                    registry.pack_preflight_country("Atlas")
+                self.assertEqual(db_index.build(), index)
+                self.assertEqual(db_index.get_by_dbid("club", 7)["uid"], (22 << 32) | 7)
+
     @unittest.skipUnless(HAS_BASE_DB, "FM27 base database not installed")
     def test_verify_base_db_and_divisions(self):
         res = db_index.verify()

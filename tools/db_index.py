@@ -21,6 +21,7 @@ Usage:
 from __future__ import annotations
 
 import csv
+import json
 import os
 import sqlite3
 import struct
@@ -33,9 +34,6 @@ if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 from fm27_editor_mcp import paths as _paths  # noqa: E402
 from fmf_extract import extract  # noqa: E402
-
-DEFAULT_DB_DIR = _paths.base_db_dir()
-INDEX_PATH = _paths.db_index_path()
 
 ZSTD_MAGIC = b"\x28\xb5\x2f\xfd"
 
@@ -381,11 +379,40 @@ def _parse_team_divisions(
     return out
 
 
+def _source_identity(base: Path) -> str:
+    files = {}
+    for name in ("lang_db.dat", "client_db.dat", "server_db.dat"):
+        path = base / name
+        try:
+            stat = path.stat()
+        except FileNotFoundError:
+            if name != "server_db.dat":
+                raise
+            files[name] = None
+        else:
+            files[name] = [str(path.resolve()), stat.st_dev, stat.st_ino, stat.st_size,
+                           stat.st_mtime_ns, stat.st_ctime_ns]
+    return json.dumps(files, sort_keys=True)
+
+
+def _index_matches(conn: sqlite3.Connection, source: str) -> bool:
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='index_source'").fetchone():
+        return False
+    row = conn.execute("SELECT identity FROM index_source").fetchone()
+    return row is not None and row[0] == source
+
+
 def build(force: bool = False, db_dir: Path | None = None, out_path: Path | None = None) -> Path:
-    dest = out_path or INDEX_PATH
+    dest = out_path or _paths.db_index_path()
+    base = db_dir or _paths.base_db_dir()
+    source = _source_identity(base)
     if dest.exists() and not force:
-        return dest
-    base = db_dir or DEFAULT_DB_DIR
+        conn = sqlite3.connect(dest.resolve().as_uri() + "?mode=ro", uri=True)
+        try:
+            if _index_matches(conn, source):
+                return dest
+        finally:
+            conn.close()
     lang_raw = (base / "lang_db.dat").read_bytes()
     client_raw = (base / "client_db.dat").read_bytes()
     lang_base = lang_raw.find(ZSTD_MAGIC)
@@ -445,6 +472,7 @@ def build(force: bool = False, db_dir: Path | None = None, out_path: Path | None
     try:
         conn.executescript(
             """
+            CREATE TABLE index_source (identity TEXT NOT NULL);
             CREATE TABLE entities (
                 entity_type TEXT NOT NULL,
                 table_type_id INTEGER NOT NULL,
@@ -546,9 +574,13 @@ def build(force: bool = False, db_dir: Path | None = None, out_path: Path | None
             CREATE INDEX idx_entities_division ON entities(entity_type, division_dbid);
             """
         )
+        conn.execute("INSERT INTO index_source VALUES (?)", (source,))
         conn.commit()
     finally:
         conn.close()
+    if _source_identity(base) != source:
+        tmp.unlink()
+        raise ValueError("FM27 base database changed during indexing; rerun fm27-editor-mcp init")
     tmp.replace(dest)
     return dest
 
@@ -561,19 +593,21 @@ def _has_division_column(conn: sqlite3.Connection) -> bool:
     return "division_dbid" in _entity_columns(conn)
 
 
-def _connect(index_path: Path | None = None) -> sqlite3.Connection:
-    p = index_path or INDEX_PATH
-    if not p.exists():
-        build(out_path=p)
-    conn = sqlite3.connect(str(p))
-    cols = _entity_columns(conn)
-    needs_rebuild = index_path is None and (DEFAULT_DB_DIR / "lang_db.dat").is_file() and (
-        "division_dbid" not in cols or "continent_dbid" not in cols
-    )
-    if needs_rebuild:
-        conn.close()
-        build(force=True, out_path=p)
-        conn = sqlite3.connect(str(p))
+def _connect(index_path: Path | None = None, *, read_only: bool = False) -> sqlite3.Connection:
+    default = _paths.db_index_path().resolve()
+    path = index_path.resolve() if index_path is not None else default
+    uri = path.as_uri() + "?mode=ro"
+    if not path.exists() and not read_only:
+        build(out_path=path)
+    conn = sqlite3.connect(uri, uri=True)
+    if path == default:
+        try:
+            source = _source_identity(_paths.base_db_dir())
+            if not _index_matches(conn, source):
+                raise ValueError("FM27 entity index does not match the selected database; rerun fm27-editor-mcp init")
+        except BaseException:
+            conn.close()
+            raise
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -683,18 +717,17 @@ def allocate_free_dbids(
 
 
 def verify(index_path: Path | None = None) -> dict:
-    p = index_path or INDEX_PATH
-    conn = _connect(p)
+    conn = _connect(index_path)
     try:
         checks = {
-            "england": get_by_dbid("nation", 765, p),
-            "new_caledonia": get_by_dbid("nation", 129532, p),
-            "premier_league": get_by_dbid("comp", 11, p),
-            "ncl_super_ligue": get_by_dbid("comp", 8457145, p),
-            "arsenal": get_by_dbid("club", 602, p),
+            "england": get_by_dbid("nation", 765, index_path),
+            "new_caledonia": get_by_dbid("nation", 129532, index_path),
+            "premier_league": get_by_dbid("comp", 11, index_path),
+            "ncl_super_ligue": get_by_dbid("comp", 8457145, index_path),
+            "arsenal": get_by_dbid("club", 602, index_path),
         }
-        epl_clubs = get_division_clubs(11, p)
-        ncl_clubs = get_division_clubs(8457145, p)
+        epl_clubs = get_division_clubs(11, index_path)
+        ncl_clubs = get_division_clubs(8457145, index_path)
         ok = (
             all(v is not None for v in checks.values())
             and len(epl_clubs) == 20
@@ -704,7 +737,7 @@ def verify(index_path: Path | None = None) -> dict:
             "ok": ok,
             "premier_league_club_count": len(epl_clubs),
             "ncl_super_ligue_club_count": len(ncl_clubs),
-            "bounds": bounds(p),
+            "bounds": bounds(index_path),
             "checks": {k: (v["name"] if v else None) for k, v in checks.items()},
         }
     finally:

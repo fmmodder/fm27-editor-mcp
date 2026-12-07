@@ -182,7 +182,7 @@ Override any path via environment variables:
 | `FM27_GAME_DATA_DIR` | FM27 `editor data` folder (where New Career loads `.fmf` files) |
 | `FM27_EDITOR_DATA_DIR` | Editor 27 `editor data` folder |
 | `FM27_DB_VERSIONS_DIR` | Base database versions folder (`.../shared/data/database/db`) |
-| `FM27_BASE_DB_DIR` | Specific base DB folder (`.../2700/2700_fm`) |
+| `FM27_BASE_DB_DIR` | Specific base DB folder (`.../2700/2700_fm`); rerun `fm27-editor-mcp init` after switching |
 | `FM27_CACHE_DIR` | Local cache directory for generated SQLite/JSON caches |
 | `FM27_XML_BINARY_MAP` | Optional explicit path to a pre-built `xml_binary_map.json` |
 
