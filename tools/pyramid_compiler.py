@@ -36,6 +36,7 @@ import db_changes_compiler as dcc  # noqa: E402
 import db_index  # noqa: E402
 import fmf_tree  # noqa: E402
 import schema_cache  # noqa: E402
+from fm27_editor_mcp import paths  # noqa: E402
 
 MONTH_TOKENS = {
     1: "jan", 2: "feb", 3: "mar", 4: "apr", 5: "may", 6: "jun",
@@ -2035,7 +2036,7 @@ def compile_bundle(
 
     bundle_dir = config_path.parent
     rng = random.Random(seed)
-    idx_path = index_path or db_index.INDEX_PATH
+    idx_path = index_path or paths.db_index_path()
     compiler = dcc.DbChangesCompiler(index_path=idx_path, rng=rng)
 
     # 1. Resolve nation DBID

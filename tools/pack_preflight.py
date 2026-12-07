@@ -53,10 +53,7 @@ def _open_index_ro(index_path: Path) -> sqlite3.Connection:
     path = index_path.resolve()
     if not path.is_file():
         raise FileNotFoundError(f"index not found: {path}")
-    uri = path.as_uri() + "?mode=ro"
-    conn = sqlite3.connect(uri, uri=True)
-    conn.row_factory = sqlite3.Row
-    return conn
+    return db_index._connect(path, read_only=True)
 
 
 def _exact_nation(conn: sqlite3.Connection, identity: str) -> dict[str, Any] | None:
