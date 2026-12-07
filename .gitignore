@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+
+# Local caches, generated FM27 files, and secrets
+probe/
+*.fmf
+*.dbc
+*.fm
+*.sqlite
+*.sqlite.tmp
+.env
+.env.*

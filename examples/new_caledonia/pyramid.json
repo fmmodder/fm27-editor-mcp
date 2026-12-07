@@ -1,0 +1,111 @@
+{
+  "nation": "New Caledonia",
+  "rules_mode": "advanced",
+  "author": "fm27-editor-mcp",
+  "description": "A_test_New_Caledonia: 2-tier MCP-built New Caledonia pyramid + custom club AS Noumea MCP",
+  "season_start": "2026-08-15",
+  "season_end": "2027-05-15",
+  "season_update_day": {
+    "day": 15,
+    "month": "jun"
+  },
+  "tiers": [
+    {
+      "name": "New Caledonia Super Ligue [MCP]",
+      "short_name": "Super Ligue [MCP]",
+      "dbid": 8457145,
+      "teams": 10,
+      "rounds": 2,
+      "promotion_places": 0,
+      "relegation_places": 2,
+      "match_day": "sat",
+      "kickoff": 1500,
+      "initial_tv_money": 25000,
+      "prize_money": [50000, 35000, 25000, 15000, 10000]
+    },
+    {
+      "name": "New Caledonia Ligue 2 [MCP]",
+      "short_name": "NCL Ligue 2 [MCP]",
+      "create": true,
+      "teams": 10,
+      "rounds": 2,
+      "promotion_places": 2,
+      "relegation_places": 0,
+      "match_day": "sat",
+      "kickoff": 1400,
+      "initial_tv_money": 10000,
+      "prize_money": [20000, 12000, 8000]
+    }
+  ],
+  "cups": [
+    {
+      "name": "Coupe de Caledonie [MCP]",
+      "dbid": 23209369,
+      "teams": 16,
+      "team_sources": [
+        {"id": "get_best_division_teams", "competition": 8457145, "number_teams": 10},
+        {"id": "get_best_division_teams", "competition": "New Caledonia Ligue 2 [MCP]", "number_teams": 6}
+      ],
+      "rounds": [
+        {"matches": 8, "extra_teams": 16, "date": "2026-10-10"},
+        {"matches": 4, "extra_teams": 0, "date": "2026-11-14"},
+        {"matches": 2, "extra_teams": 0, "date": "2027-03-13"},
+        {"matches": 1, "extra_teams": 0, "date": "2027-04-24"}
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "table": "comp",
+      "mode": "update",
+      "dbid": 8457145,
+      "attrs": {
+        "cnam": "New Caledonia Super Ligue [MCP]",
+        "csnm": "Super Ligue [MCP]"
+      }
+    },
+    {
+      "table": "comp",
+      "mode": "update",
+      "dbid": 23209369,
+      "attrs": {
+        "cnam": "Coupe de Caledonie [MCP]",
+        "csnm": "Coupe Caledonie [MCP]"
+      }
+    },
+    {
+      "table": "club",
+      "mode": "create",
+      "nation": 129532,
+      "attrs": {
+        "name": "AS Noumea MCP",
+        "short_name": "AS Noumea MCP",
+        "nation": 129532,
+        "city": 129533,
+        "stadium": 85016855,
+        "division": 8457145,
+        "reputation": 3500
+      }
+    },
+    {"table": "club", "mode": "update", "dbid": 432913, "attrs": {"division": 2000097298}},
+    {"table": "club", "mode": "update", "dbid": 432914, "attrs": {"division": 8457145}},
+    {"table": "club", "mode": "update", "dbid": 432915, "attrs": {"division": 8457145}},
+    {"table": "club", "mode": "update", "dbid": 23209629, "attrs": {"division": 8457145}},
+    {"table": "club", "mode": "update", "dbid": 23209630, "attrs": {"division": 8457145}},
+    {"table": "club", "mode": "update", "dbid": 23209632, "attrs": {"division": 8457145}},
+    {"table": "club", "mode": "update", "dbid": 23209646, "attrs": {"division": 8457145}},
+    {"table": "club", "mode": "update", "dbid": 49040315, "attrs": {"division": 8457145}},
+    {"table": "club", "mode": "update", "dbid": 49040317, "attrs": {"division": 8457145}},
+    {"table": "club", "mode": "update", "dbid": 85103152, "attrs": {"division": 8457145}},
+    {"table": "club", "mode": "update", "dbid": 432911, "attrs": {"division": "New Caledonia Ligue 2 [MCP]"}},
+    {"table": "club", "mode": "update", "dbid": 432912, "attrs": {"division": "New Caledonia Ligue 2 [MCP]"}},
+    {"table": "club", "mode": "update", "dbid": 432916, "attrs": {"division": "New Caledonia Ligue 2 [MCP]"}},
+    {"table": "club", "mode": "update", "dbid": 432917, "attrs": {"division": "New Caledonia Ligue 2 [MCP]"}},
+    {"table": "club", "mode": "update", "dbid": 432918, "attrs": {"division": "New Caledonia Ligue 2 [MCP]"}},
+    {"table": "club", "mode": "update", "dbid": 432919, "attrs": {"division": "New Caledonia Ligue 2 [MCP]"}},
+    {"table": "club", "mode": "update", "dbid": 432920, "attrs": {"division": "New Caledonia Ligue 2 [MCP]"}},
+    {"table": "club", "mode": "update", "dbid": 432921, "attrs": {"division": "New Caledonia Ligue 2 [MCP]"}},
+    {"table": "club", "mode": "update", "dbid": 432922, "attrs": {"division": "New Caledonia Ligue 2 [MCP]"}},
+    {"table": "club", "mode": "update", "dbid": 432923, "attrs": {"division": "New Caledonia Ligue 2 [MCP]"}}
+  ]
+}

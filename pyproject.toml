@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fm27-editor-mcp"
+version = "0.1.0"
+description = "Standalone MCP server and compiler for authoring, validating, and compiling Football Manager 27 (.fmf) editor-data files."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = [
+    "cryptography>=42.0",
+    "zstandard>=0.23",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+fm27-editor-mcp = "fm27_editor_mcp.server:main"
+
+[tool.setuptools.packages.find]
+include = ["fm27_editor_mcp*", "tools*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
